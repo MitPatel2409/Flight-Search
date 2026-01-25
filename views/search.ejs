@@ -1,0 +1,324 @@
+<!-- Flight Search Form - Main landing page for users to search for flights -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flight Search</title>
+  <!-- Tailwind CSS for styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+  
+  <div class="container mx-auto px-4 py-12">
+    <!-- Page Header -->
+    <div class="text-center mb-12">
+      <h1 class="text-5xl font-bold text-gray-800 mb-4">
+        <i class="fas fa-plane-departure text-blue-600"></i>
+        Flight Search
+      </h1>
+      <p class="text-gray-600 text-lg">Find the best flights for your next adventure</p>
+    </div>
+
+    <!-- Main Search Form Container -->
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl p-8">
+      <form action="/results" method="GET" id="searchForm">
+        
+        <!-- Trip Type Selection (Round Trip / One Way) -->
+        <div class="mb-6">
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Trip Type</label>
+          <div class="flex gap-4">
+            <!-- Round Trip option (type=1) -->
+            <label class="flex items-center cursor-pointer">
+              <input type="radio" name="type" value="1" checked class="mr-2">
+              <span class="text-gray-700">Round Trip</span>
+            </label>
+            <!-- One Way option (type=2) -->
+            <label class="flex items-center cursor-pointer">
+              <input type="radio" name="type" value="2" class="mr-2">
+              <span class="text-gray-700">One Way</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Airport Selection (From/To) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          <!-- Departure Airport Input with Autocomplete -->
+          <div>
+            <label for="departure_id" class="block text-sm font-semibold text-gray-700 mb-2">
+              <i class="fas fa-plane-departure text-blue-600"></i> From
+            </label>
+            <input 
+              type="text" 
+              id="departure_id" 
+              name="departure_id" 
+              required
+              placeholder="Search airport..."
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              autocomplete="off"
+            >
+            <!-- Container for autocomplete suggestions -->
+            <div id="departure-suggestions" class="relative"></div>
+          </div>
+
+          <!-- Arrival Airport Input with Autocomplete -->
+          <div>
+            <label for="arrival_id" class="block text-sm font-semibold text-gray-700 mb-2">
+              <i class="fas fa-plane-arrival text-blue-600"></i> To
+            </label>
+            <input 
+              type="text" 
+              id="arrival_id" 
+              name="arrival_id" 
+              required
+              placeholder="Search airport..."
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              autocomplete="off"
+            >
+            <!-- Container for autocomplete suggestions -->
+            <div id="arrival-suggestions" class="relative"></div>
+          </div>
+        </div>
+
+        <!-- Date Selection (Departure and Return) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          <!-- Outbound/Departure Date -->
+          <div>
+            <label for="outbound_date" class="block text-sm font-semibold text-gray-700 mb-2">
+              <i class="fas fa-calendar-alt text-blue-600"></i> Departure Date
+            </label>
+            <input 
+              type="date" 
+              id="outbound_date" 
+              name="outbound_date" 
+              required
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+          </div>
+
+          <!-- Return Date (hidden for one-way trips) -->
+          <div id="return-date-container">
+            <label for="return_date" class="block text-sm font-semibold text-gray-700 mb-2">
+              <i class="fas fa-calendar-alt text-blue-600"></i> Return Date
+            </label>
+            <input 
+              type="date" 
+              id="return_date" 
+              name="return_date"
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+          </div>
+        </div>
+
+        <!-- Travel Class and Adult Passengers -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          <!-- Travel Class Selection (Economy, Business, etc.) -->
+          <div>
+            <label for="travel_class" class="block text-sm font-semibold text-gray-700 mb-2">
+              <i class="fas fa-chair text-blue-600"></i> Class
+            </label>
+            <select 
+              id="travel_class" 
+              name="travel_class"
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="1">Economy</option>
+              <option value="2">Premium Economy</option>
+              <option value="3">Business</option>
+              <option value="4">First</option>
+            </select>
+          </div>
+
+          <!-- Number of Adult Passengers -->
+          <div>
+            <label for="adults" class="block text-sm font-semibold text-gray-700 mb-2">
+              <i class="fas fa-users text-blue-600"></i> Adults
+            </label>
+            <input 
+              type="number" 
+              id="adults" 
+              name="adults" 
+              value="1" 
+              min="1" 
+              max="9"
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+          </div>
+        </div>
+
+        <!-- Additional Passenger Types (Children and Infants) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <!-- Children (ages 2-11) -->
+          <div>
+            <label for="children" class="block text-sm font-semibold text-gray-700 mb-2">Children (2-11)</label>
+            <input 
+              type="number" 
+              id="children" 
+              name="children" 
+              value="0" 
+              min="0" 
+              max="9"
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+          </div>
+
+          <!-- Infants with their own seat -->
+          <div>
+            <label for="infants_in_seat" class="block text-sm font-semibold text-gray-700 mb-2">Infants (in seat)</label>
+            <input 
+              type="number" 
+              id="infants_in_seat" 
+              name="infants_in_seat" 
+              value="0" 
+              min="0" 
+              max="9"
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+          </div>
+
+          <!-- Infants sitting on lap -->
+          <div>
+            <label for="infants_on_lap" class="block text-sm font-semibold text-gray-700 mb-2">Infants (on lap)</label>
+            <input 
+              type="number" 
+              id="infants_on_lap" 
+              name="infants_on_lap" 
+              value="0" 
+              min="0" 
+              max="9"
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <button 
+          type="submit"
+          class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-lg transition duration-200 shadow-lg hover:shadow-xl"
+        >
+          <i class="fas fa-search mr-2"></i>
+          Search Flights
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ===== Trip Type Toggle Logic =====
+    // Handles showing/hiding return date field based on trip type selection
+    const tripTypeInputs = document.querySelectorAll('input[name="type"]');
+    const returnDateContainer = document.getElementById('return-date-container');
+    const returnDateInput = document.getElementById('return_date');
+
+    tripTypeInputs.forEach(input => {
+      input.addEventListener('change', (e) => {
+        if (e.target.value === '2') {
+          // One way trip - hide return date
+          returnDateContainer.style.display = 'none';
+          returnDateInput.removeAttribute('required');
+          returnDateInput.value = '';
+        } else {
+          // Round trip (type=1) - show return date
+          returnDateContainer.style.display = 'block';
+          returnDateInput.setAttribute('required', 'required');
+        }
+      });
+    });
+
+    // ===== Date Validation =====
+    // Set minimum date to today to prevent past date selection
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('outbound_date').setAttribute('min', today);
+    document.getElementById('return_date').setAttribute('min', today);
+
+    // ===== Airport Autocomplete Setup =====
+    let departureTimeout;  // Debounce timer for departure input
+    let arrivalTimeout;    // Debounce timer for arrival input
+
+    const departureInput = document.getElementById('departure_id');
+    const arrivalInput = document.getElementById('arrival_id');
+    const departureSuggestions = document.getElementById('departure-suggestions');
+    const arrivalSuggestions = document.getElementById('arrival-suggestions');
+
+    // Departure airport autocomplete with 300ms debounce
+    departureInput.addEventListener('input', (e) => {
+      clearTimeout(departureTimeout);
+      departureTimeout = setTimeout(() => {
+        fetchAirports(e.target.value, departureSuggestions, departureInput);
+      }, 300);
+    });
+
+    // Arrival airport autocomplete with 300ms debounce
+    arrivalInput.addEventListener('input', (e) => {
+      clearTimeout(arrivalTimeout);
+      arrivalTimeout = setTimeout(() => {
+        fetchAirports(e.target.value, arrivalSuggestions, arrivalInput);
+      }, 300);
+    });
+
+    /**
+     * Fetches airport suggestions from the API based on user input
+     * @param {string} query - The search query entered by user
+     * @param {HTMLElement} container - The container to display suggestions
+     * @param {HTMLElement} input - The input field to populate with selection
+     */
+    async function fetchAirports(query, container, input) {
+      // Only search if query is at least 2 characters
+      if (query.length < 2) {
+        container.innerHTML = '';
+        return;
+      }
+
+      try {
+        // Fetch matching airports from API
+        const response = await fetch(`/api/airports?q=${encodeURIComponent(query)}`);
+        const airports = await response.json();
+
+        // Clear suggestions if no results
+        if (airports.length === 0) {
+          container.innerHTML = '';
+          return;
+        }
+
+        // Build HTML for autocomplete dropdown
+        const html = `
+          <div class="absolute z-10 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 max-h-60 overflow-y-auto">
+            ${airports.map(airport => `
+              <div class="px-4 py-2 hover:bg-blue-50 cursor-pointer airport-option" data-code="${airport.code}">
+                <div class="font-semibold text-gray-800">${airport.code} - ${airport.name}</div>
+                <div class="text-sm text-gray-600">${airport.city}, ${airport.country}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+        container.innerHTML = html;
+
+        // Add click handlers to each suggestion
+        container.querySelectorAll('.airport-option').forEach(option => {
+          option.addEventListener('click', () => {
+            input.value = option.dataset.code;  // Set input to airport code
+            container.innerHTML = '';            // Clear suggestions
+          });
+        });
+
+      } catch (error) {
+        console.error('Error fetching airports:', error);
+      }
+    }
+
+    // ===== Close Autocomplete on Outside Click =====
+    // Hides suggestion dropdowns when user clicks elsewhere
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#departure_id') && !e.target.closest('#departure-suggestions')) {
+        departureSuggestions.innerHTML = '';
+      }
+      if (!e.target.closest('#arrival_id') && !e.target.closest('#arrival-suggestions')) {
+        arrivalSuggestions.innerHTML = '';
+      }
+    });
+  </script>
+</body>
+</html>

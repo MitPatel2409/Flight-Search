@@ -1,0 +1,393 @@
+<!-- Flight Results Page - Displays search results with sorting and filtering options -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flight Results</title>
+  <!-- Tailwind CSS for styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50">
+
+  <!-- Sticky Header with Search Summary -->
+  <div class="bg-white shadow-md sticky top-0 z-50">
+    <div class="container mx-auto px-4 py-4">
+      <div class="flex items-center justify-between flex-wrap gap-4">
+        <!-- Back to Search Link -->
+        <div class="flex items-center gap-4">
+          <a href="/" class="text-blue-600 hover:text-blue-700">
+            <i class="fas fa-arrow-left"></i> New Search
+          </a>
+          <!-- Route Display -->
+          <div class="text-gray-800 font-semibold">
+            <i class="fas fa-plane text-blue-600"></i>
+            <%= departureAirport.code %> → <%= arrivalAirport.code %>
+          </div>
+        </div>
+        <!-- Search Parameters Summary -->
+        <div class="text-sm text-gray-600">
+          <%= searchParams.outbound_date %> 
+          <% if (searchParams.return_date) { %>
+            - <%= searchParams.return_date %>
+          <% } %>
+          | <%= searchParams.adults %> Adult<%= searchParams.adults > 1 ? 's' : '' %>
+        </div>
+        <!-- Results Count -->
+        <div class="text-lg font-bold text-blue-600">
+          <%= flights.length %> flights found
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container mx-auto px-4 py-8">
+    
+    <!-- Price Insights Banner - Shows pricing trends and statistics -->
+    <% if (priceInsights) { %>
+      <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-6 mb-6">
+        <div class="flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <h3 class="font-semibold text-blue-900 mb-2 text-lg">
+              <i class="fas fa-chart-line"></i> Price Insights
+            </h3>
+          </div>
+          <div class="flex gap-8 flex-wrap">
+            <!-- Lowest Available Price -->
+            <% if (priceInsights.lowest_price) { %>
+              <div class="text-center">
+                <div class="text-sm text-gray-600">Lowest Price</div>
+                <div class="text-2xl font-bold text-green-600">$<%= priceInsights.lowest_price %></div>
+              </div>
+            <% } %>
+            <!-- Typical Price Range for this Route -->
+            <% if (priceInsights.typical_price_range) { %>
+              <div class="text-center">
+                <div class="text-sm text-gray-600">Typical Range</div>
+                <div class="text-xl font-bold text-gray-800">
+                  $<%= priceInsights.typical_price_range[0] %> - $<%= priceInsights.typical_price_range[1] %>
+                </div>
+              </div>
+            <% } %>
+            <!-- Current Price Level Indicator (low/typical/high) -->
+            <% if (priceInsights.price_level) { %>
+              <div class="text-center">
+                <div class="text-sm text-gray-600">Current Prices</div>
+                <div class="text-xl font-bold <%= priceInsights.price_level === 'low' ? 'text-green-600' : priceInsights.price_level === 'high' ? 'text-red-600' : 'text-yellow-600' %>">
+                  <%= priceInsights.price_level.charAt(0).toUpperCase() + priceInsights.price_level.slice(1) %>
+                </div>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- Quick Sort Buttons - Allow users to re-sort results -->
+    <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+      <div class="flex items-center gap-3 flex-wrap">
+        <span class="text-sm font-semibold text-gray-700">
+          <i class="fas fa-sort"></i> Quick Sort:
+        </span>
+        <!-- Best Overall Option -->
+        <button 
+          onclick="sortFlights('best')"
+          class="sort-btn px-4 py-2 rounded-lg font-medium transition-all <%= filters.sort_by === 'best' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' %>"
+        >
+          <i class="fas fa-star"></i> Best
+        </button>
+        <!-- Lowest Price First -->
+        <button 
+          onclick="sortFlights('cheapest')"
+          class="sort-btn px-4 py-2 rounded-lg font-medium transition-all <%= filters.sort_by === 'cheapest' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' %>"
+        >
+          <i class="fas fa-dollar-sign"></i> Lowest Price
+        </button>
+        <!-- Shortest Flight Duration -->
+        <button 
+          onclick="sortFlights('shortest')"
+          class="sort-btn px-4 py-2 rounded-lg font-medium transition-all <%= filters.sort_by === 'shortest' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' %>"
+        >
+          <i class="fas fa-clock"></i> Shortest Duration
+        </button>
+        <!-- Lowest Carbon Emissions -->
+        <button 
+          onclick="sortFlights('greener')"
+          class="sort-btn px-4 py-2 rounded-lg font-medium transition-all <%= filters.sort_by === 'greener' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' %>"
+        >
+          <i class="fas fa-leaf"></i> Lowest CO₂
+        </button>
+        <!-- Earliest Departure Time -->
+        <button 
+          onclick="sortFlights('earliest')"
+          class="sort-btn px-4 py-2 rounded-lg font-medium transition-all <%= filters.sort_by === 'earliest' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' %>"
+        >
+          <i class="fas fa-sun"></i> Earliest Departure
+        </button>
+        <!-- Fewest Number of Stops -->
+        <button 
+          onclick="sortFlights('fewest_stops')"
+          class="sort-btn px-4 py-2 rounded-lg font-medium transition-all <%= filters.sort_by === 'fewest_stops' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' %>"
+        >
+          <i class="fas fa-route"></i> Fewest Stops
+        </button>
+        <!-- Shortest Layover Time -->
+        <button 
+          onclick="sortFlights('shortest_layover')"
+          class="sort-btn px-4 py-2 rounded-lg font-medium transition-all <%= filters.sort_by === 'shortest_layover' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' %>"
+        >
+          <i class="fas fa-hourglass-half"></i> Shortest Layover
+        </button>
+      </div>
+    </div>
+
+    <!-- No Results Message -->
+    <% if (flights.length === 0) { %>
+      <div class="bg-white rounded-lg shadow-md p-12 text-center">
+        <i class="fas fa-search text-gray-300 text-6xl mb-4"></i>
+        <h3 class="text-xl font-semibold text-gray-700 mb-2">No flights found</h3>
+        <p class="text-gray-600 mb-4">Try adjusting your search criteria</p>
+        <a href="/" class="text-blue-600 hover:text-blue-700 font-semibold">
+          Start a new search
+        </a>
+      </div>
+    <% } %>
+
+    <!-- Flight Cards Container -->
+    <div class="space-y-4">
+      <!-- Loop through each flight result -->
+      <% flights.forEach((flight, index) => { %>
+        <div class="bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow duration-200 p-6">
+          
+          <!-- Flight Header: Price and Badges -->
+          <div class="flex items-start justify-between mb-4">
+            <!-- Price Display -->
+            <div>
+              <div class="text-3xl font-bold text-gray-800">
+                $<%= flight.price %>
+              </div>
+              <!-- Savings Badge (if applicable) -->
+              <% if (flight.savings > 0) { %>
+                <div class="text-sm text-green-600 font-semibold">
+                  <i class="fas fa-arrow-down"></i> Save $<%= flight.savings %>
+                </div>
+              <% } %>
+            </div>
+
+            <!-- Flight Quality Badges -->
+            <div class="flex flex-wrap gap-2 justify-end">
+              <!-- "Best" Badge -->
+              <% if (flight.is_best) { %>
+                <span class="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-semibold rounded-full">
+                  <i class="fas fa-star"></i> Best
+                </span>
+              <% } %>
+              
+              <!-- "Good Price" Badge -->
+              <% if (flight.price_level === 'low') { %>
+                <span class="px-3 py-1 bg-green-100 text-green-800 text-xs font-semibold rounded-full">
+                  <i class="fas fa-tag"></i> Good Price
+                </span>
+              <% } %>
+
+              <!-- Eco-Friendly Badge -->
+              <% if (flight.emissions_tag === 'excellent' || flight.emissions_tag === 'good') { %>
+                <span class="px-3 py-1 bg-green-100 text-green-800 text-xs font-semibold rounded-full">
+                  <i class="fas fa-leaf"></i> <%= flight.emissions_tag === 'excellent' ? 'Eco-Friendly' : 'Low Emissions' %>
+                </span>
+              <% } %>
+            </div>
+          </div>
+
+          <!-- Flight Legs (each segment of the journey) -->
+          <% flight.flights.forEach((leg, legIndex) => { %>
+            <div class="mb-4 <%= legIndex > 0 ? 'border-t pt-4' : '' %>">
+              
+              <!-- Leg Header: Airline Info and Duration -->
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <!-- Airline Logo -->
+                  <% if (leg.airline_logo) { %>
+                    <img src="<%= leg.airline_logo %>" alt="<%= leg.airline %>" class="w-8 h-8 object-contain">
+                  <% } %>
+                  <!-- Airline Name and Flight Number -->
+                  <div>
+                    <div class="font-semibold text-gray-800"><%= leg.airline %></div>
+                    <div class="text-sm text-gray-600"><%= leg.flight_number %> • <%= leg.airplane || '' %></div>
+                  </div>
+                </div>
+                <!-- Flight Duration -->
+                <div class="text-sm text-gray-600">
+                  <%= Math.floor(leg.duration / 60) %>h <%= leg.duration % 60 %>m
+                </div>
+              </div>
+
+              <!-- Departure and Arrival Timeline -->
+              <div class="flex items-center gap-4">
+                <!-- Departure Info -->
+                <div class="flex-1">
+                  <div class="text-2xl font-bold text-gray-800">
+                    <%= new Date(leg.departure_airport.time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) %>
+                  </div>
+                  <div class="text-sm font-semibold text-gray-700"><%= leg.departure_airport.id %></div>
+                  <div class="text-xs text-gray-600"><%= leg.departure_airport.name %></div>
+                </div>
+
+                <!-- Flight Path Visualization -->
+                <div class="flex-1 text-center">
+                  <div class="relative">
+                    <div class="border-t-2 border-gray-300"></div>
+                    <i class="fas fa-plane text-gray-400 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white px-2"></i>
+                  </div>
+                  <div class="text-xs text-gray-600 mt-1">
+                    <%= Math.floor(leg.duration / 60) %>h <%= leg.duration % 60 %>m
+                  </div>
+                </div>
+
+                <!-- Arrival Info -->
+                <div class="flex-1 text-right">
+                  <div class="text-2xl font-bold text-gray-800">
+                    <%= new Date(leg.arrival_airport.time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) %>
+                  </div>
+                  <div class="text-sm font-semibold text-gray-700"><%= leg.arrival_airport.id %></div>
+                  <div class="text-xs text-gray-600"><%= leg.arrival_airport.name %></div>
+                </div>
+              </div>
+
+              <!-- Flight Amenities and Features -->
+              <div class="mt-4 p-4 bg-gray-50 rounded-lg">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <!-- Travel Class -->
+                  <% if (leg.travel_class) { %>
+                    <div class="flex items-center text-sm text-gray-700">
+                      <i class="fas fa-chair text-blue-600 w-5"></i>
+                      <span class="ml-2"><strong>Class:</strong> <%= leg.travel_class %></span>
+                    </div>
+                  <% } %>
+                  
+                  <!-- Legroom Space -->
+                  <% if (leg.legroom) { %>
+                    <div class="flex items-center text-sm text-gray-700">
+                      <i class="fas fa-ruler text-blue-600 w-5"></i>
+                      <span class="ml-2"><strong>Legroom:</strong> <%= leg.legroom %></span>
+                    </div>
+                  <% } %>
+
+                  <!-- Additional Amenities (Wi-Fi, Power, Entertainment, etc.) -->
+                  <% if (leg.extensions && leg.extensions.length > 0) { %>
+                    <% leg.extensions.forEach(ext => { %>
+                      <div class="flex items-start text-sm text-gray-700">
+                        <!-- Dynamic icon based on amenity type -->
+                        <% if (ext.toLowerCase().includes('wi-fi')) { %>
+                          <i class="fas fa-wifi text-blue-600 w-5 mt-0.5"></i>
+                        <% } else if (ext.toLowerCase().includes('power') || ext.toLowerCase().includes('usb')) { %>
+                          <i class="fas fa-plug text-blue-600 w-5 mt-0.5"></i>
+                        <% } else if (ext.toLowerCase().includes('video') || ext.toLowerCase().includes('entertainment')) { %>
+                          <i class="fas fa-tv text-blue-600 w-5 mt-0.5"></i>
+                        <% } else if (ext.toLowerCase().includes('carbon') || ext.toLowerCase().includes('emissions')) { %>
+                          <i class="fas fa-leaf text-green-600 w-5 mt-0.5"></i>
+                        <% } else if (ext.toLowerCase().includes('legroom')) { %>
+                          <i class="fas fa-ruler text-blue-600 w-5 mt-0.5"></i>
+                        <% } else { %>
+                          <i class="fas fa-check-circle text-green-600 w-5 mt-0.5"></i>
+                        <% } %>
+                        <span class="ml-2"><%= ext %></span>
+                      </div>
+                    <% }) %>
+                  <% } %>
+                </div>
+              </div>
+
+              <!-- Layover Information (if not the last leg) -->
+              <% if (legIndex < flight.flights.length - 1) { %>
+                <% 
+                  // Calculate layover duration
+                  const nextLeg = flight.flights[legIndex + 1];
+                  const layoverStart = new Date(leg.arrival_airport.time);
+                  const layoverEnd = new Date(nextLeg.departure_airport.time);
+                  const layoverMinutes = Math.floor((layoverEnd - layoverStart) / (1000 * 60));
+                  const layoverHours = Math.floor(layoverMinutes / 60);
+                  const layoverMins = layoverMinutes % 60;
+                %>
+                <div class="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded text-sm">
+                  <i class="fas fa-clock text-yellow-600"></i>
+                  <strong>Layover in <%= leg.arrival_airport.id %>:</strong> 
+                  <%= layoverHours %>h <%= layoverMins %>m
+                  <!-- Overnight Layover Badge -->
+                  <% if (flight.layovers && flight.layovers[legIndex] && flight.layovers[legIndex].overnight) { %>
+                    <span class="ml-2 px-2 py-1 bg-yellow-200 text-yellow-800 text-xs font-semibold rounded">Overnight</span>
+                  <% } %>
+                </div>
+              <% } %>
+            </div>
+          <% }) %>
+
+          <!-- Total Carbon Emissions Display -->
+          <% if (flight.carbon_emissions) { %>
+            <div class="mt-4 p-4 bg-green-50 border border-green-200 rounded">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div class="flex items-center">
+                  <i class="fas fa-leaf text-green-600 text-xl mr-3"></i>
+                  <div>
+                    <div class="font-semibold text-gray-800">Total Emissions Estimate</div>
+                    <div class="text-2xl font-bold text-green-700"><%= Math.round(flight.carbon_emissions.this_flight / 1000) %> kg CO₂e</div>
+                  </div>
+                </div>
+                <!-- Comparison to Typical Route Emissions -->
+                <% if (flight.carbon_emissions.difference_percent) { %>
+                  <div class="text-right">
+                    <div class="text-sm text-gray-600">vs. typical for this route</div>
+                    <div class="text-xl font-bold <%= flight.carbon_emissions.difference_percent < 0 ? 'text-green-600' : 'text-red-600' %>">
+                      <%= flight.carbon_emissions.difference_percent > 0 ? '+' : '' %><%= flight.carbon_emissions.difference_percent %>%
+                    </div>
+                  </div>
+                <% } %>
+              </div>
+            </div>
+          <% } %>
+
+          <!-- Book Flight Button -->
+          <div class="mt-6">
+            <% if (flight.booking_token || flight.departure_token) { %>
+              <!-- Active booking link to Google Flights -->
+              <a 
+                href="https://www.google.com/travel/flights/booking?token=<%= flight.booking_token || flight.departure_token %>" 
+                target="_blank"
+                class="block w-full bg-blue-600 hover:bg-blue-700 text-white text-center font-bold py-3 px-6 rounded-lg transition duration-200"
+              >
+                <i class="fas fa-external-link-alt"></i> Book on Google Flights
+              </a>
+            <% } else { %>
+              <!-- Disabled button when booking not available -->
+              <button 
+                disabled
+                class="block w-full bg-gray-300 text-gray-600 text-center font-bold py-3 px-6 rounded-lg cursor-not-allowed"
+              >
+                Booking Not Available
+              </button>
+            <% } %>
+          </div>
+
+        </div>
+      <% }) %>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * Sorts flights by the specified criteria
+     * Reloads the page with the new sort parameter
+     * @param {string} sortBy - The sorting criteria (best, cheapest, shortest, etc.)
+     */
+    function sortFlights(sortBy) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('sort_by', sortBy);
+      window.location.href = url.toString();
+    }
+  </script>
+
+</body>
+</html>
